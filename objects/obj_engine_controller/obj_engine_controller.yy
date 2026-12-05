@@ -10,8 +10,8 @@
   "name":"obj_engine_controller",
   "overriddenProperties":[],
   "parent":{
-    "name":"objtos",
-    "path":"folders/objtos.yy",
+    "name":"objetos",
+    "path":"folders/objetos.yy",
   },
   "parentObjectId":null,
   "persistent":true,

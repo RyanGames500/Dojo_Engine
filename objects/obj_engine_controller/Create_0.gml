@@ -18,6 +18,8 @@ select_layout = json_load_or_create(engine_path(FILE_SELECT_GRID), select_layout
 physics       = json_load_or_create(engine_path(FILE_PHYSICS), physics_defaults());
 select_grid   = undefined;
 select_state  = { cursor : 0, p1 : -1, p2 : -1, stage : 0 };
+menu_state    = { cursor : 0, options_cursor : 0 };
+match_type    = "versus";
 battle        = undefined;
 
 fsm = new StateMachine(id);
