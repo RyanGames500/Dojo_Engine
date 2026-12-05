@@ -1,0 +1,4 @@
+{
+  "format_version": 1,
+  "info": { "order": 1, "id": "dojo", "name": "Dojo", "game_modes": ["traditional", "platform"] }
+}

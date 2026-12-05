@@ -1,0 +1,4 @@
+{
+  "format_version": 1,
+  "info": { "order": 2, "id": "rooftop", "name": "Rooftop", "game_modes": ["traditional", "platform"] }
+}

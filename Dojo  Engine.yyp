@@ -1,0 +1,53 @@
+{
+  "$GMProject":"v1",
+  "%Name":"Dojo  Engine",
+  "AudioGroups":[
+    {"$GMAudioGroup":"v1","%Name":"audiogroup_default","exportDir":"","name":"audiogroup_default","resourceType":"GMAudioGroup","resourceVersion":"2.0","targets":-1,},
+  ],
+  "configs":{
+    "children":[],
+    "name":"Default",
+  },
+  "defaultScriptType":1,
+  "Folders":[
+    {"$GMFolder":"","%Name":"objtos","folderPath":"folders/objtos.yy","name":"objtos","resourceType":"GMFolder","resourceVersion":"2.0",},
+    {"$GMFolder":"","%Name":"scripts","folderPath":"folders/scripts.yy","name":"scripts","resourceType":"GMFolder","resourceVersion":"2.0",},
+  ],
+  "ForcedPrefabProjectReferences":[],
+  "IncludedFiles":[
+    {"$GMIncludedFile":"","%Name":"brutus.ddef","CopyToMask":-1,"filePath":"datafiles/chars/brutus","name":"brutus.ddef","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"dojo.ddef","CopyToMask":-1,"filePath":"datafiles/stages/dojo","name":"dojo.ddef","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"harbor.ddef","CopyToMask":-1,"filePath":"datafiles/stages/harbor","name":"harbor.ddef","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"rooftop.ddef","CopyToMask":-1,"filePath":"datafiles/stages/rooftop","name":"rooftop.ddef","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+  ],
+  "isEcma":false,
+  "LibraryEmitters":[],
+  "MetaData":{
+    "IDEVersion":"2026.1.1.34",
+  },
+  "name":"Dojo  Engine",
+  "resources":[
+    {"id":{"name":"obj_engine_controller","path":"objects/obj_engine_controller/obj_engine_controller.yy",},},
+    {"id":{"name":"rm_boot","path":"rooms/rm_boot/rm_boot.yy",},},
+    {"id":{"name":"scr_battle_draw","path":"scripts/scr_battle_draw/scr_battle_draw.yy",},},
+    {"id":{"name":"scr_char_data","path":"scripts/scr_char_data/scr_char_data.yy",},},
+    {"id":{"name":"scr_content_scanner","path":"scripts/scr_content_scanner/scr_content_scanner.yy",},},
+    {"id":{"name":"scr_engine_config","path":"scripts/scr_engine_config/scr_engine_config.yy",},},
+    {"id":{"name":"scr_engine_core","path":"scripts/scr_engine_core/scr_engine_core.yy",},},
+    {"id":{"name":"scr_engine_states","path":"scripts/scr_engine_states/scr_engine_states.yy",},},
+    {"id":{"name":"scr_input","path":"scripts/scr_input/scr_input.yy",},},
+    {"id":{"name":"scr_manifest","path":"scripts/scr_manifest/scr_manifest.yy",},},
+    {"id":{"name":"scr_select_grid","path":"scripts/scr_select_grid/scr_select_grid.yy",},},
+    {"id":{"name":"scr_sim","path":"scripts/scr_sim/scr_sim.yy",},},
+    {"id":{"name":"scr_state_machine","path":"scripts/scr_state_machine/scr_state_machine.yy",},},
+  ],
+  "resourceType":"GMProject",
+  "resourceVersion":"2.0",
+  "RoomOrderNodes":[
+    {"roomId":{"name":"rm_boot","path":"rooms/rm_boot/rm_boot.yy",},},
+  ],
+  "templateType":"game",
+  "TextureGroups":[
+    {"$GMTextureGroup":"","%Name":"Default","autocrop":true,"border":2,"compressFormat":"bz2","customOptions":"","directory":"","groupParent":null,"isScaled":true,"loadType":"default","mipsToGenerate":0,"name":"Default","resourceType":"GMTextureGroup","resourceVersion":"2.0","targets":-1,},
+  ],
+}

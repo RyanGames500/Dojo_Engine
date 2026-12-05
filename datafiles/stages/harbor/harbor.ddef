@@ -1,0 +1,4 @@
+{
+  "format_version": 1,
+  "info": {  "id": "harbor", "name": "Harbor", "game_modes": ["traditional", "platform"] }
+}

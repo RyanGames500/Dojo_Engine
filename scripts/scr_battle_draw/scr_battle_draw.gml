@@ -1,0 +1,50 @@
+function battle_draw(_ctrl) {
+    var _sim = _ctrl.battle.sim;
+    var _b = _sim.bounds;
+    var _w = display_get_gui_width();
+    var _h = display_get_gui_height();
+
+    draw_set_color(c_dkgray);
+    draw_rectangle(_b.left, _b.ground, _b.right, _h, false);
+    draw_set_color(c_white);
+    draw_line(_b.left, _b.ground, _b.right, _b.ground);
+
+    var _cols = [c_aqua, c_red];
+    for (var i = 0; i < array_length(_sim.players); i++) {
+        var _p = _sim.players[i];
+        draw_set_color(_cols[i]);
+        draw_rectangle(_p.x - _p.w * 0.5, _p.y - _p.h, _p.x + _p.w * 0.5, _p.y, false);
+        draw_set_color(c_white);
+        var _ey = _p.y - _p.h * 0.8;
+        draw_line_width(_p.x, _ey, _p.x + _p.facing * (_p.w * 0.5 + 8), _ey, 3);
+    }
+
+    var _bw = 420;
+    var _bh = 22;
+    var _by = 24;
+    for (var k = 0; k < array_length(_sim.players); k++) {
+        var _q = _sim.players[k];
+        var _x0 = (k == 0) ? 40 : _w - 40 - _bw;
+        draw_set_color(c_white);
+        draw_rectangle(_x0, _by, _x0 + _bw, _by + _bh, true);
+        if (_sim.mode == "traditional") {
+            var _f = clamp(_q.life / _q.life_max, 0, 1);
+            draw_set_color(c_yellow);
+            if (k == 0) draw_rectangle(_x0, _by, _x0 + _bw * _f, _by + _bh, false);
+            else draw_rectangle(_x0 + _bw * (1 - _f), _by, _x0 + _bw, _by + _bh, false);
+        } else {
+            draw_set_color(c_white);
+            draw_text(_x0 + 8, _by + 2, "0%");
+        }
+    }
+
+    draw_set_color(c_white);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    var _p1 = _sim.players[0];
+    var _p2 = _sim.players[1];
+    draw_text(16, 60, "Modo: " + _sim.mode + "  |  Escenario: " + _ctrl.battle.stage_name + "  |  frame: " + string(_sim.frame));
+    draw_text(16, 84, "P1 " + _p1.id + " [" + _p1.state + "] vx:" + string_format(_p1.vx, 1, 2) + " vy:" + string_format(_p1.vy, 1, 2) + " gravity:" + string(_p1.phys.gravity));
+    draw_text(16, 108, "P2 " + _p2.id + " [" + _p2.state + "] vx:" + string_format(_p2.vx, 1, 2) + " vy:" + string_format(_p2.vy, 1, 2) + " gravity:" + string(_p2.phys.gravity));
+    draw_text(16, _h - 30, "P1: A D W S   |   P2: flechas   |   R: reiniciar   |   F2: cambiar modo   |   Esc: volver");
+}
