@@ -28,7 +28,10 @@ function sim_create_player(_entry, _phys, _x, _facing, _ground) {
         air_jumps_left : _phys.air_jumps,
         life           : _entry.stats.life,
         life_max       : _entry.stats.life,
+        damage_pct     : 0,
         state          : "idle",
+        hitstun_timer  : 0,
+        attack_has_hit : false,
         in_prev        : 0,
         phys           : _phys,
         w              : _entry.body.width,
@@ -63,12 +66,24 @@ function sim_approach(_v, _target, _step) {
     return max(_v - _step, _target);
 }
 
-function sim_move_traditional(_p, _o, _dir, _down, _jump) {
+function sim_start_attack(_p, _atk_state) {
+    _p.state = _atk_state;
+    _p.attack_has_hit = false;
+    if (_p.on_ground) _p.vx = 0;
+    sim_anim_set(_p, _atk_state);
+}
+
+function sim_move_traditional(_p, _o, _dir, _down, _jump, _atk_a) {
     var _ph = _p.phys;
     if (!_p.on_ground) return;
 
     if (_o.x > _p.x) _p.facing = 1;
     else if (_o.x < _p.x) _p.facing = -1;
+
+    if (_atk_a) {
+        sim_start_attack(_p, "attack_a");
+        return;
+    }
 
     if (_down) {
         _p.state = "crouch";
@@ -96,9 +111,14 @@ function sim_move_traditional(_p, _o, _dir, _down, _jump) {
     }
 }
 
-function sim_move_platform(_p, _dir, _down, _jump) {
+function sim_move_platform(_p, _dir, _down, _jump, _atk_a) {
     var _ph = _p.phys;
     if (_dir != 0) _p.facing = _dir;
+
+    if (_atk_a) {
+        sim_start_attack(_p, "attack_a");
+        return;
+    }
 
     if (_p.on_ground) {
         _p.air_jumps_left = _ph.air_jumps;
@@ -156,7 +176,7 @@ function sim_integrate(_sim, _p) {
         if (!_p.on_ground) {
             _p.on_ground = true;
             _p.fast_fall = false;
-            _p.state = "idle";
+            if (_p.state == "jump" || _p.state == "fall") _p.state = "idle";
             if (_sim.mode != "platform") _p.vx = 0;
         }
     }
@@ -166,21 +186,149 @@ function sim_resolve_pushbox(_sim) {
     if (_sim.mode == "platform") return;
     var _a = _sim.players[0];
     var _b = _sim.players[1];
-    if (!_a.on_ground || !_b.on_ground) return;
 
     var _overlap_x = (_a.w + _b.w) * 0.5 - abs(_a.x - _b.x);
     var _overlap_y = (_a.y > _b.y - _b.h) && (_b.y > _a.y - _a.h);
-    if (_overlap_x > 0 && _overlap_y) {
+    if (_overlap_x <= 0 || !_overlap_y) return;
+
+    var _bd = _sim.bounds;
+    var _min_a = _bd.left + _a.w * 0.5;
+    var _max_a = _bd.right - _a.w * 0.5;
+    var _min_b = _bd.left + _b.w * 0.5;
+    var _max_b = _bd.right - _b.w * 0.5;
+
+    if (_a.on_ground && _b.on_ground) {
         var _d = 0;
         if (_a.x < _b.x) _d = -1;
         else if (_a.x > _b.x) _d = 1;
         else _d = -_a.facing;
 
-        _a.x += _d * _overlap_x * 0.5;
-        _b.x -= _d * _overlap_x * 0.5;
-        var _bd = _sim.bounds;
-        _a.x = clamp(_a.x, _bd.left + _a.w * 0.5, _bd.right - _a.w * 0.5);
-        _b.x = clamp(_b.x, _bd.left + _b.w * 0.5, _bd.right - _b.w * 0.5);
+        var _step = min(_overlap_x, 12.0);
+        var _push_a = _d * _step * 0.5;
+        var _push_b = -_d * _step * 0.5;
+
+        // Corner push determinista: si uno pega contra la pared, el otro absorbe el resto
+        var _next_a = _a.x + _push_a;
+        var _next_b = _b.x + _push_b;
+        if (_next_a < _min_a) {
+            _push_b += (_min_a - _next_a);
+            _next_a = _min_a;
+        } else if (_next_a > _max_a) {
+            _push_b -= (_next_a - _max_a);
+            _next_a = _max_a;
+        }
+        if (_next_b < _min_b) {
+            _push_a += (_min_b - _next_b);
+            _next_b = _min_b;
+        } else if (_next_b > _max_b) {
+            _push_a -= (_next_b - _max_b);
+            _next_b = _max_b;
+        }
+
+        _a.x = clamp(_a.x + _push_a, _min_a, _max_a);
+        _b.x = clamp(_b.x + _push_b, _min_b, _max_b);
+    } else {
+        // Deslizamiento progresivo estilo M.U.G.E.N / Ikemen GO al caer sobre el oponente
+        var _air = !_a.on_ground ? _a : _b;
+        var _gnd = !_a.on_ground ? _b : _a;
+
+        if (_air.vy >= 0) {
+            var _side = 0;
+            if (_air.x < _gnd.x) _side = -1;
+            else if (_air.x > _gnd.x) _side = 1;
+            else if (_air.vx != 0) _side = sign(_air.vx);
+            else _side = -_air.facing;
+
+            // Deslizamiento suave por frame (sin teletransporte) y reparto con el jugador en tierra
+            var _slide = min(_overlap_x, 6.5);
+            var _gnd_ratio = (_air.y > _gnd.y - _gnd.h * 0.65) ? 0.35 : 0.0;
+
+            var _move_air = _side * _slide * (1.0 - _gnd_ratio);
+            var _move_gnd = -_side * _slide * _gnd_ratio;
+
+            // Si el jugador en tierra está contra la esquina, el aéreo desliza el 100%
+            var _gnd_min = (_gnd == _a) ? _min_a : _min_b;
+            var _gnd_max = (_gnd == _a) ? _max_a : _max_b;
+            if ((_gnd.x + _move_gnd < _gnd_min) || (_gnd.x + _move_gnd > _gnd_max)) {
+                _move_air = _side * _slide;
+                _move_gnd = 0;
+            }
+
+            _air.x += _move_air;
+            _gnd.x += _move_gnd;
+
+            _a.x = clamp(_a.x, _min_a, _max_a);
+            _b.x = clamp(_b.x, _min_b, _max_b);
+        }
+    }
+}
+
+function sim_box_world(_p, _bx) {
+    var _sc = (!is_undefined(_p.anim_pack)) ? _p.anim_pack.scale : 1.0;
+    var _x1 = _p.x + _bx.x1 * _sc * _p.facing;
+    var _x2 = _p.x + _bx.x2 * _sc * _p.facing;
+    var _y1 = _p.y + _bx.y1 * _sc;
+    var _y2 = _p.y + _bx.y2 * _sc;
+    return {
+        x1 : min(_x1, _x2),
+        y1 : min(_y1, _y2),
+        x2 : max(_x1, _x2),
+        y2 : max(_y1, _y2)
+    };
+}
+
+function sim_boxes_overlap(_a, _b) {
+    return (_a.x1 < _b.x2) && (_a.x2 > _b.x1) && (_a.y1 < _b.y2) && (_a.y2 > _b.y1);
+}
+
+function sim_resolve_hits(_sim) {
+    var _n = array_length(_sim.players);
+    for (var i = 0; i < _n; i++) {
+        var _atk = _sim.players[i];
+        var _def = _sim.players[(i + 1) mod _n];
+        if (_atk.attack_has_hit) continue;
+
+        var _af = sim_anim_current_frame(_atk);
+        var _df = sim_anim_current_frame(_def);
+        if (is_undefined(_af) || is_undefined(_df)) continue;
+
+        var _hbs = _af.frame_data.hitboxes;
+        var _hurts = _df.frame_data.hurtboxes;
+        if (array_length(_hbs) == 0 || array_length(_hurts) == 0) continue;
+
+        var _hit_data = undefined;
+        for (var h = 0; h < array_length(_hbs); h++) {
+            var _wb_atk = sim_box_world(_atk, _hbs[h]);
+            for (var u = 0; u < array_length(_hurts); u++) {
+                var _wb_def = sim_box_world(_def, _hurts[u]);
+                if (sim_boxes_overlap(_wb_atk, _wb_def)) {
+                    _hit_data = _hbs[h];
+                    break;
+                }
+            }
+            if (!is_undefined(_hit_data)) break;
+        }
+
+        if (!is_undefined(_hit_data)) {
+            _atk.attack_has_hit = true;
+            var _dmg = _hit_data[$ "damage"] ?? 50;
+            var _stun = _hit_data[$ "hitstun"] ?? 12;
+            var _push = _hit_data[$ "pushback"] ?? 5.0;
+
+            if (_sim.mode == "traditional") {
+                _def.life = max(0, _def.life - _dmg);
+                _def.vx = _atk.facing * _push;
+            } else {
+                _def.damage_pct += round(_dmg * 0.1);
+                var _kbx = (_hit_data[$ "knockback_x"] ?? 4.0) * (1 + _def.damage_pct * 0.015);
+                var _kby = (_hit_data[$ "knockback_y"] ?? -4.0) * (1 + _def.damage_pct * 0.015);
+                _def.vx = _atk.facing * _kbx;
+                _def.vy = _kby;
+                _def.on_ground = false;
+            }
+            _def.state = "hitstun";
+            _def.hitstun_timer = _stun;
+        }
     }
 }
 
@@ -190,9 +338,23 @@ function sim_player_step(_sim, _p, _o, _in) {
     var _dir = _r - _l;
     var _down = (_in & INPUT_DOWN) != 0;
     var _jump = ((_in & INPUT_UP) != 0) && ((_p.in_prev & INPUT_UP) == 0);
+    var _atk_a = ((_in & INPUT_A) != 0) && ((_p.in_prev & INPUT_A) == 0);
 
-    if (_sim.mode == "platform") sim_move_platform(_p, _dir, _down, _jump);
-    else sim_move_traditional(_p, _o, _dir, _down, _jump);
+    if (_p.state == "hitstun") {
+        _p.hitstun_timer--;
+        _p.vx *= 0.82;
+        if (_p.hitstun_timer <= 0) {
+            _p.vx = 0;
+            _p.state = _p.on_ground ? "idle" : "fall";
+        }
+    } else if (_p.state == "attack_a") {
+        if (_p.anim_done) {
+            _p.state = _p.on_ground ? "idle" : "fall";
+        }
+    } else {
+        if (_sim.mode == "platform") sim_move_platform(_p, _dir, _down, _jump, _atk_a);
+        else sim_move_traditional(_p, _o, _dir, _down, _jump, _atk_a);
+    }
 
     sim_integrate(_sim, _p);
     sim_anim_set(_p, _p.state);
@@ -205,6 +367,7 @@ function sim_step(_sim, _inputs) {
     for (var i = 0; i < _n; i++) {
         sim_player_step(_sim, _sim.players[i], _sim.players[(i + 1) mod _n], _inputs[i]);
     }
+    sim_resolve_hits(_sim);
     sim_resolve_pushbox(_sim);
     _sim.frame++;
 }

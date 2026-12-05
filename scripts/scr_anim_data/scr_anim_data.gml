@@ -1,6 +1,7 @@
 function anim_load_for_char(_entry, _errors) {
     var _anim_path = manifest_find(_entry.path, _entry.folder, ".danim", "anim.json");
     var _pack = {
+        scale : 1.0,
         sprites : {},
         animations : {},
         loaded : false
@@ -13,6 +14,8 @@ function anim_load_for_char(_entry, _errors) {
         return _pack;
     }
 
+    _pack.scale = cfg_num(_raw[$ "scale"], 1.0, 0.1, 20.0);
+
     var _spr_defs = _raw[$ "sprites"];
     if (is_struct(_spr_defs)) {
         var _snames = variable_struct_get_names(_spr_defs);
@@ -24,12 +27,16 @@ function anim_load_for_char(_entry, _errors) {
             var _rel = string(_sd[$ "file"] ?? "");
             var _full = _entry.path + _rel;
             var _frames = max(1, floor(cfg_num(_sd[$ "frames"], 1, 1, 256)));
-            var _ox = floor(cfg_num(_sd[$ "origin_x"], 0, -2048, 2048));
-            var _oy = floor(cfg_num(_sd[$ "origin_y"], 0, -2048, 2048));
 
             if (file_exists(_full)) {
-                var _spr = sprite_add(_full, _frames, false, false, _ox, _oy);
+                var _spr = sprite_add(_full, _frames, false, false, 0, 0);
                 if (_spr >= 0) {
+                    var _auto_ox = floor(sprite_get_width(_spr) * 0.5);
+                    var _auto_oy = sprite_get_height(_spr);
+                    var _ox = is_real(_sd[$ "origin_x"]) && _sd.origin_x >= 0 ? floor(_sd.origin_x) : _auto_ox;
+                    var _oy = is_real(_sd[$ "origin_y"]) && _sd.origin_y >= 0 ? floor(_sd.origin_y) : _auto_oy;
+                    sprite_set_offset(_spr, _ox, _oy);
+
                     _pack.sprites[$ _key] = {
                         asset : _spr,
                         frames : _frames,
