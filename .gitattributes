@@ -6,3 +6,5 @@
 *.yy text eol=lf
 *.yyp text eol=lf
 *.json text eol=lf
+*.ddef text eol=lf
+*.danim text eol=lf
