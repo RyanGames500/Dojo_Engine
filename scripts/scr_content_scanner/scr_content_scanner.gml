@@ -25,7 +25,7 @@ function content_load_entry(_kind, _kind_dir, _ext, _legacy_manifest, _folder, _
     var _order = _info[$ "order"];
     _order = is_real(_order) ? floor(_order) : 9999;
 
-    return {
+    var _entry = {
         kind          : _kind,
         id            : string(_info[$ "id"]      ?? _folder),
         folder        : _folder,
@@ -39,8 +39,15 @@ function content_load_entry(_kind, _kind_dir, _ext, _legacy_manifest, _folder, _
         body          : _m[$ "body"],
         manifest      : _m,
         manifest_file : _mpath,
-        grid_slot     : -1
+        grid_slot     : -1,
+        anim          : undefined
     };
+
+    if (_kind == "char") {
+        _entry.anim = anim_load_for_char(_entry, _errors);
+    }
+
+    return _entry;
 }
 
 function ContentRegistry() constructor {
@@ -49,6 +56,9 @@ function ContentRegistry() constructor {
     errors = [];
 
     clear = function() {
+        for (var i = 0; i < array_length(chars); i++) {
+            anim_free_pack(chars[i].anim);
+        }
         chars = [];  chars_by_id  = {};
         stages = []; stages_by_id = {};
         errors = [];
@@ -89,8 +99,7 @@ function ContentRegistry() constructor {
         stages_by_id = {};
         for (var i = 0; i < array_length(chars); i++) chars_by_id[$ chars[i].id] = i;
         for (var j = 0; j < array_length(stages); j++) stages_by_id[$ stages[j].id] = j;
-    };	
-	
+    };
 }
 
 function ContentScanner(_registry) constructor {
@@ -118,7 +127,7 @@ function ContentScanner(_registry) constructor {
             if (phase == "chars") {
                 if (cursor >= array_length(char_queue)) { phase = "stages"; cursor = 0; }
                 else {
-					var _e = content_load_entry("char", DIR_CHARS, CHAR_EXT, CHAR_MANIFEST, char_queue[cursor], registry.errors);
+                    var _e = content_load_entry("char", DIR_CHARS, CHAR_EXT, CHAR_MANIFEST, char_queue[cursor], registry.errors);
                     if (!is_undefined(_e)) registry.add_entry(_e);
                     cursor++; done++;
                 }

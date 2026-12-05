@@ -1,3 +1,15 @@
+function battle_draw_boxes(_p, _boxes, _col) {
+    draw_set_color(_col);
+    for (var i = 0; i < array_length(_boxes); i++) {
+        var _bx = _boxes[i];
+        var _x1 = _p.x + _bx.x1 * _p.facing;
+        var _x2 = _p.x + _bx.x2 * _p.facing;
+        var _y1 = _p.y + _bx.y1;
+        var _y2 = _p.y + _bx.y2;
+        draw_rectangle(min(_x1, _x2), min(_y1, _y2), max(_x1, _x2), max(_y1, _y2), true);
+    }
+}
+
 function battle_draw(_ctrl) {
     var _sim = _ctrl.battle.sim;
     var _b = _sim.bounds;
@@ -12,11 +24,28 @@ function battle_draw(_ctrl) {
     var _cols = [c_aqua, c_red];
     for (var i = 0; i < array_length(_sim.players); i++) {
         var _p = _sim.players[i];
-        draw_set_color(_cols[i]);
-        draw_rectangle(_p.x - _p.w * 0.5, _p.y - _p.h, _p.x + _p.w * 0.5, _p.y, false);
-        draw_set_color(c_white);
-        var _ey = _p.y - _p.h * 0.8;
-        draw_line_width(_p.x, _ey, _p.x + _p.facing * (_p.w * 0.5 + 8), _ey, 3);
+        var _cur = sim_anim_current_frame(_p);
+        var _drew_sprite = false;
+
+        if (!is_undefined(_cur)) {
+            var _spr_info = _p.anim_pack.sprites[$ _cur.sprite_key];
+            if (is_struct(_spr_info) && sprite_exists(_spr_info.asset)) {
+                draw_sprite_ext(_spr_info.asset, _cur.frame_data.image, _p.x, _p.y, _p.facing, 1, 0, c_white, 1);
+                _drew_sprite = true;
+            }
+            if (_ctrl.debug_overlay) {
+                battle_draw_boxes(_p, _cur.frame_data.hurtboxes, c_lime);
+                battle_draw_boxes(_p, _cur.frame_data.hitboxes, c_red);
+            }
+        }
+
+        if (!_drew_sprite) {
+            draw_set_color(_cols[i]);
+            draw_rectangle(_p.x - _p.w * 0.5, _p.y - _p.h, _p.x + _p.w * 0.5, _p.y, false);
+            draw_set_color(c_white);
+            var _ey = _p.y - _p.h * 0.8;
+            draw_line_width(_p.x, _ey, _p.x + _p.facing * (_p.w * 0.5 + 8), _ey, 3);
+        }
     }
 
     var _bw = 420;

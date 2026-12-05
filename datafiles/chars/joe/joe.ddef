@@ -1,7 +1,7 @@
 {
   "format_version": 1,
   "info": {
-    "id": "Joe",
+    "id": "joe",
     "name": "Joe",
     "order": 1,
     "author": "Ryan Games",
@@ -10,6 +10,6 @@
   },
   "stats": { "life": 1200, "power": 3000, "defense": 100, "weight": 140 },
   "body": { "width": 40, "height": 100, "crouch_height": 60 },
-  "movement": { "walk_fwd": 1.9, "walk_back": 2.0, "run_fwd": 4.6, "jump_speed": 8.5, "jump_fwd": 2.5, "jump_back": 2.5, "air_jumps": 0 },
+  "movement": { "walk_fwd": 1.9, "walk_back": 2.0, "run_fwd": 4.6, "jump_speed": 10.5, "jump_fwd": 2.5, "jump_back": 2.5, "air_jumps": 0 },
   "platform": { "run_speed": 4.0, "air_speed": 3.0, "jump_speed": 8.5, "short_hop_speed": 6.0, "air_jumps": 1 }
 }

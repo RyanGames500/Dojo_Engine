@@ -34,7 +34,12 @@ function sim_create_player(_entry, _phys, _x, _facing, _ground) {
         w              : _entry.body.width,
         h_stand        : _entry.body.height,
         h_crouch       : _entry.body.crouch_height,
-        h              : _entry.body.height
+        h              : _entry.body.height,
+        anim_pack      : _entry.anim,
+        anim_name      : "idle",
+        anim_frame     : 0,
+        anim_timer     : 0,
+        anim_done      : false
     };
 }
 
@@ -161,10 +166,16 @@ function sim_resolve_pushbox(_sim) {
     if (_sim.mode == "platform") return;
     var _a = _sim.players[0];
     var _b = _sim.players[1];
+    if (!_a.on_ground || !_b.on_ground) return;
+
     var _overlap_x = (_a.w + _b.w) * 0.5 - abs(_a.x - _b.x);
     var _overlap_y = (_a.y > _b.y - _b.h) && (_b.y > _a.y - _a.h);
     if (_overlap_x > 0 && _overlap_y) {
-        var _d = (_a.x < _b.x) ? -1 : 1;
+        var _d = 0;
+        if (_a.x < _b.x) _d = -1;
+        else if (_a.x > _b.x) _d = 1;
+        else _d = -_a.facing;
+
         _a.x += _d * _overlap_x * 0.5;
         _b.x -= _d * _overlap_x * 0.5;
         var _bd = _sim.bounds;
@@ -184,6 +195,8 @@ function sim_player_step(_sim, _p, _o, _in) {
     else sim_move_traditional(_p, _o, _dir, _down, _jump);
 
     sim_integrate(_sim, _p);
+    sim_anim_set(_p, _p.state);
+    sim_anim_step(_p);
     _p.in_prev = _in;
 }
 

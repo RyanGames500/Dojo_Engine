@@ -10,7 +10,7 @@ function engine_states_register(_fsm) {
                 owner.content.dump();
                 owner.select_grid = select_grid_build(owner.select_layout, owner.content.chars);
                 owner.select_state.cursor = select_grid_first_active(owner.select_grid);
-                owner.fsm.change("char_select");
+                owner.fsm.change("main_menu");
             }
         },
         function() {
@@ -22,6 +22,128 @@ function engine_states_register(_fsm) {
             draw_rectangle(_w / 2 - 150, _h / 2, _w / 2 + 150, _h / 2 + 14, true);
             draw_rectangle(_w / 2 - 150, _h / 2, _w / 2 - 150 + 300 * _p, _h / 2 + 14, false);
             draw_set_halign(fa_left); draw_set_valign(fa_top);
+        },
+        undefined
+    ));
+
+    _fsm.add(engine_state_create("main_menu",
+        function(_prev) {
+            owner.menu_state.cursor = 0;
+        },
+        function() {
+            var _items = 4;
+            var _dy = keyboard_check_pressed(vk_down) - keyboard_check_pressed(vk_up);
+            if (_dy != 0) {
+                owner.menu_state.cursor = (owner.menu_state.cursor + _dy + _items) mod _items;
+            }
+
+            if (keyboard_check_pressed(vk_enter)) {
+                var _sel = owner.menu_state.cursor;
+                if (_sel == 0) {
+                    owner.match_type = "versus";
+                    owner.fsm.change("char_select");
+                } else if (_sel == 1) {
+                    owner.match_type = "training";
+                    owner.fsm.change("char_select");
+                } else if (_sel == 2) {
+                    owner.fsm.change("options");
+                } else if (_sel == 3) {
+                    game_end();
+                }
+            }
+        },
+        function() {
+            var _w = display_get_gui_width();
+            var _h = display_get_gui_height();
+            var _opciones = ["VERSUS", "ENTRENAMIENTO", "OPCIONES", "SALIR"];
+
+            draw_set_halign(fa_center);
+            draw_set_valign(fa_middle);
+
+            draw_set_color(c_yellow);
+            draw_text_transformed(_w / 2, _h * 0.25, "DOJO ENGINE", 2.5, 2.5, 0);
+
+            draw_set_color(c_ltgray);
+            draw_text(_w / 2, _h * 0.33, "Modo de reglas: " + string_upper(owner.config.game.mode));
+
+            for (var i = 0; i < array_length(_opciones); i++) {
+                var _y = _h * 0.48 + i * 44;
+                var _elegido = (i == owner.menu_state.cursor);
+                draw_set_color(_elegido ? c_yellow : c_white);
+                var _texto = _elegido ? "> " + _opciones[i] + " <" : _opciones[i];
+                draw_text(_w / 2, _y, _texto);
+            }
+
+            draw_set_color(c_gray);
+            draw_text(_w / 2, _h - 32, "Flechas: navegar  |  Enter: seleccionar  |  F2: cambiar modo");
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_top);
+            draw_set_color(c_white);
+        },
+        undefined
+    ));
+
+    _fsm.add(engine_state_create("options",
+        function(_prev) {
+            owner.menu_state.options_cursor = 0;
+        },
+        function() {
+            var _total = 4;
+            var _dy = keyboard_check_pressed(vk_down) - keyboard_check_pressed(vk_up);
+            if (_dy != 0) {
+                owner.menu_state.options_cursor = (owner.menu_state.options_cursor + _dy + _total) mod _total;
+            }
+
+            var _dx = keyboard_check_pressed(vk_right) - keyboard_check_pressed(vk_left);
+            var _cur = owner.menu_state.options_cursor;
+            var _cfg = owner.config;
+
+            if (_dx != 0) {
+                if (_cur == 0) {
+                    _cfg.game.mode = (_cfg.game.mode == "traditional") ? "platform" : "traditional";
+                } else if (_cur == 1) {
+                    _cfg.video.fullscreen = !_cfg.video.fullscreen;
+                    engine_config_apply(_cfg);
+                } else if (_cur == 2) {
+                    _cfg.audio.master = clamp(round((_cfg.audio.master + _dx * 0.1) * 10) / 10, 0, 1);
+                    audio_master_gain(_cfg.audio.master);
+                }
+            }
+
+            if (keyboard_check_pressed(vk_escape) || (keyboard_check_pressed(vk_enter) && _cur == 3)) {
+                engine_config_save(_cfg);
+                owner.fsm.change("main_menu");
+            }
+        },
+        function() {
+            var _w = display_get_gui_width();
+            var _h = display_get_gui_height();
+            var _cfg = owner.config;
+
+            var _filas = [
+                "Modo de juego: < " + _cfg.game.mode + " >",
+                "Pantalla completa: < " + (_cfg.video.fullscreen ? "SI" : "NO") + " >",
+                "Volumen general: < " + string(round(_cfg.audio.master * 100)) + "% >",
+                "Guardar y volver"
+            ];
+
+            draw_set_halign(fa_center);
+            draw_set_valign(fa_middle);
+            draw_set_color(c_yellow);
+            draw_text_transformed(_w / 2, _h * 0.25, "OPCIONES", 2, 2, 0);
+
+            for (var i = 0; i < array_length(_filas); i++) {
+                var _y = _h * 0.45 + i * 44;
+                var _sel = (i == owner.menu_state.options_cursor);
+                draw_set_color(_sel ? c_yellow : c_white);
+                draw_text(_w / 2, _y, _filas[i]);
+            }
+
+            draw_set_color(c_gray);
+            draw_text(_w / 2, _h - 32, "Izquierda/Derecha: cambiar  |  Esc: guardar y volver");
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_top);
+            draw_set_color(c_white);
         },
         undefined
     ));
@@ -63,6 +185,11 @@ function engine_states_register(_fsm) {
                 if (_ss.p1 >= 0) _ss.p1 = -1;
             }
 
+            if (keyboard_check_pressed(vk_escape)) {
+                owner.fsm.change("main_menu");
+                return;
+            }
+
             var _ns = array_length(owner.content.stages);
             if (keyboard_check_pressed(vk_tab) && _ns > 0) {
                 _ss.stage = (_ss.stage + 1) mod _ns;
@@ -92,15 +219,14 @@ function engine_states_register(_fsm) {
             }
             draw_set_color(c_white);
             draw_set_halign(fa_left); draw_set_valign(fa_top);
-            draw_text(16, 16, "Slots: " + string(_g.filled) + "/" + string(_g.capacity)
-                + (_g.expanded_rows > 0 ? " (+" + string(_g.expanded_rows) + " filas auto)" : "")
-                + "  |  Flechas: mover cursor");
+            draw_text(16, 16, "[" + string_upper(owner.match_type) + "]  Slots: " + string(_g.filled) + "/" + string(_g.capacity)
+                + (_g.expanded_rows > 0 ? " (+" + string(_g.expanded_rows) + " filas auto)" : ""));
 
             var _n1 = (_ss.p1 >= 0) ? owner.content.chars[_ss.p1].name : "---";
             var _n2 = (_ss.p2 >= 0) ? owner.content.chars[_ss.p2].name : "---";
             var _sn = (array_length(owner.content.stages) > 0) ? owner.content.stages[_ss.stage].name : "(sin escenario)";
             draw_text(16, 40, "P1: " + _n1 + "   P2: " + _n2 + "   Escenario: " + _sn + "   Modo: " + owner.config.game.mode);
-            draw_text(16, 64, "Enter: elegir | Backspace: deshacer | Tab: escenario | F2: cambiar modo");
+            draw_text(16, 64, "Enter: elegir | Backspace: deshacer | Tab: escenario | F2: modo | Esc: menu");
 
             var _sel = _g.slots[_ss.cursor];
             if (_sel.char_index >= 0) {
