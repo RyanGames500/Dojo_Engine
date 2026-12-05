@@ -1,11 +1,11 @@
-function battle_draw_boxes(_p, _boxes, _col) {
+function battle_draw_boxes(_p, _boxes, _col, _sc) {
     draw_set_color(_col);
     for (var i = 0; i < array_length(_boxes); i++) {
         var _bx = _boxes[i];
-        var _x1 = _p.x + _bx.x1 * _p.facing;
-        var _x2 = _p.x + _bx.x2 * _p.facing;
-        var _y1 = _p.y + _bx.y1;
-        var _y2 = _p.y + _bx.y2;
+        var _x1 = _p.x + _bx.x1 * _sc * _p.facing;
+        var _x2 = _p.x + _bx.x2 * _sc * _p.facing;
+        var _y1 = _p.y + _bx.y1 * _sc;
+        var _y2 = _p.y + _bx.y2 * _sc;
         draw_rectangle(min(_x1, _x2), min(_y1, _y2), max(_x1, _x2), max(_y1, _y2), true);
     }
 }
@@ -26,16 +26,18 @@ function battle_draw(_ctrl) {
         var _p = _sim.players[i];
         var _cur = sim_anim_current_frame(_p);
         var _drew_sprite = false;
+        var _sc = (!is_undefined(_p.anim_pack)) ? _p.anim_pack.scale : 1.0;
 
         if (!is_undefined(_cur)) {
             var _spr_info = _p.anim_pack.sprites[$ _cur.sprite_key];
             if (is_struct(_spr_info) && sprite_exists(_spr_info.asset)) {
-                draw_sprite_ext(_spr_info.asset, _cur.frame_data.image, _p.x, _p.y, _p.facing, 1, 0, c_white, 1);
+                var _tint = (_p.state == "hitstun") ? c_red : c_white;
+                draw_sprite_ext(_spr_info.asset, _cur.frame_data.image, _p.x, _p.y, _p.facing * _sc, _sc, 0, _tint, 1);
                 _drew_sprite = true;
             }
             if (_ctrl.debug_overlay) {
-                battle_draw_boxes(_p, _cur.frame_data.hurtboxes, c_lime);
-                battle_draw_boxes(_p, _cur.frame_data.hitboxes, c_red);
+                battle_draw_boxes(_p, _cur.frame_data.hurtboxes, c_lime, _sc);
+                battle_draw_boxes(_p, _cur.frame_data.hitboxes, c_red, _sc);
             }
         }
 
@@ -45,6 +47,9 @@ function battle_draw(_ctrl) {
             draw_set_color(c_white);
             var _ey = _p.y - _p.h * 0.8;
             draw_line_width(_p.x, _ey, _p.x + _p.facing * (_p.w * 0.5 + 8), _ey, 3);
+        } else if (_ctrl.debug_overlay) {
+            draw_set_color(c_yellow);
+            draw_rectangle(_p.x - _p.w * 0.5, _p.y - _p.h, _p.x + _p.w * 0.5, _p.y, true);
         }
     }
 
@@ -63,7 +68,7 @@ function battle_draw(_ctrl) {
             else draw_rectangle(_x0 + _bw * (1 - _f), _by, _x0 + _bw, _by + _bh, false);
         } else {
             draw_set_color(c_white);
-            draw_text(_x0 + 8, _by + 2, "0%");
+            draw_text(_x0 + 8, _by + 2, string(_q.damage_pct) + "%");
         }
     }
 
@@ -73,7 +78,7 @@ function battle_draw(_ctrl) {
     var _p1 = _sim.players[0];
     var _p2 = _sim.players[1];
     draw_text(16, 60, "Modo: " + _sim.mode + "  |  Escenario: " + _ctrl.battle.stage_name + "  |  frame: " + string(_sim.frame));
-    draw_text(16, 84, "P1 " + _p1.id + " [" + _p1.state + "] vx:" + string_format(_p1.vx, 1, 2) + " vy:" + string_format(_p1.vy, 1, 2) + " gravity:" + string(_p1.phys.gravity));
-    draw_text(16, 108, "P2 " + _p2.id + " [" + _p2.state + "] vx:" + string_format(_p2.vx, 1, 2) + " vy:" + string_format(_p2.vy, 1, 2) + " gravity:" + string(_p2.phys.gravity));
-    draw_text(16, _h - 30, "P1: A D W S   |   P2: flechas   |   R: reiniciar   |   F2: cambiar modo   |   Esc: volver");
+    draw_text(16, 84, "P1 " + _p1.id + " [" + _p1.state + "] life:" + string(_p1.life) + " vx:" + string_format(_p1.vx, 1, 2));
+    draw_text(16, 108, "P2 " + _p2.id + " [" + _p2.state + "] life:" + string(_p2.life) + " vx:" + string_format(_p2.vx, 1, 2));
+    draw_text(16, _h - 30, "P1: A D W S + Z(Golpe) | P2: flechas | F1: Cajas | R: reiniciar | F2: modo | Esc: volver");
 }

@@ -1,95 +1,91 @@
 function ddef_defaults() {
     return {
-        stats : { life : 1000, power : 3000, defense : 100, weight : 100 },
-        body : { width : 40, height : 100, crouch_height : 60 },
+        format_version : 1,
+        info : {
+            id         : "unknown",
+            name       : "Unnamed",
+            order      : 9999,
+            author     : "?",
+            version    : "1.0",
+            game_modes : ["traditional"]
+        },
+        stats : {
+            life    : 1000,
+            power   : 3000,
+            defense : 100,
+            weight  : 100
+        },
+        body : {
+            width         : 72,
+            height        : 160,
+            crouch_height : 110
+        },
         movement : {
-            walk_fwd : 2.4, walk_back : 2.0, run_fwd : 4.6,
-            jump_speed : 9.5, jump_fwd : 2.5, jump_back : 2.5, air_jumps : 0
+            gravity    : 0.9,
+            walk_fwd   : 4.2,
+            walk_back  : 3.4,
+            run_fwd    : 7.8,
+            jump_speed : 19.5,
+            jump_fwd   : 5.4,
+            jump_back  : 4.8,
+            air_jumps  : 0
         },
         platform : {
-            run_speed : 4.0, air_speed : 3.0,
-            jump_speed : 10.0, short_hop_speed : 6.0, air_jumps : 1
+            run_speed       : 6.5,
+            air_speed       : 4.8,
+            jump_speed      : 15.0,
+            short_hop_speed : 10.0,
+            air_jumps       : 1
         }
     };
 }
 
-function ddef_ranges() {
-    return [
-        ["stats", "life", 1, 100000],
-        ["stats", "power", 0, 100000],
-        ["stats", "defense", 1, 1000],
-        ["stats", "weight", 1, 1000],
-        ["body", "width", 8, 512],
-        ["body", "height", 8, 1024],
-        ["body", "crouch_height", 8, 1024],
-        ["movement", "walk_fwd", 0, 30],
-        ["movement", "walk_back", 0, 30],
-        ["movement", "run_fwd", 0, 40],
-        ["movement", "jump_speed", 0, 60],
-        ["movement", "jump_fwd", 0, 30],
-        ["movement", "jump_back", 0, 30],
-        ["movement", "air_jumps", 0, 10],
-        ["platform", "run_speed", 0, 40],
-        ["platform", "air_speed", 0, 30],
-        ["platform", "jump_speed", 0, 60],
-        ["platform", "short_hop_speed", 0, 60],
-        ["platform", "air_jumps", 0, 10]
-    ];
+function ddef_sanitize(_m, _who, _errors) {
+    var _s = _m.stats;
+    _s.life    = cfg_num(_s[$ "life"],    1000, 1, 99999);
+    _s.power   = cfg_num(_s[$ "power"],   3000, 0, 99999);
+    _s.defense = cfg_num(_s[$ "defense"], 100,  1, 1000);
+    _s.weight  = cfg_num(_s[$ "weight"],  100,  20, 500);
+
+    var _b = _m.body;
+    _b.width         = cfg_num(_b[$ "width"],         72,  10, 400);
+    _b.height        = cfg_num(_b[$ "height"],        160, 20, 600);
+    _b.crouch_height = cfg_num(_b[$ "crouch_height"], 110, 10, _b.height);
+
+    var _mv = _m.movement;
+    _mv.gravity    = cfg_num(_mv[$ "gravity"],    0.9,  0.05, 5.0);
+    _mv.walk_fwd   = cfg_num(_mv[$ "walk_fwd"],   4.2,  0.1,  30);
+    _mv.walk_back  = cfg_num(_mv[$ "walk_back"],  3.4,  0.1,  30);
+    _mv.run_fwd    = cfg_num(_mv[$ "run_fwd"],    7.8,  0.1,  40);
+    _mv.jump_speed = cfg_num(_mv[$ "jump_speed"], 19.5, 1.0,  50);
+    _mv.jump_fwd   = cfg_num(_mv[$ "jump_fwd"],   5.4,  0,    30);
+    _mv.jump_back  = cfg_num(_mv[$ "jump_back"],  4.8,  0,    30);
+    _mv.air_jumps  = floor(cfg_num(_mv[$ "air_jumps"], 0, 0, 5));
+
+    var _pl = _m.platform;
+    _pl.run_speed       = cfg_num(_pl[$ "run_speed"],       6.5,  0.1, 40);
+    _pl.air_speed       = cfg_num(_pl[$ "air_speed"],       4.8,  0.1, 40);
+    _pl.jump_speed      = cfg_num(_pl[$ "jump_speed"],      15.0, 1.0, 50);
+    _pl.short_hop_speed = cfg_num(_pl[$ "short_hop_speed"], 10.0, 1.0, _pl.jump_speed);
+    _pl.air_jumps       = floor(cfg_num(_pl[$ "air_jumps"], 1, 0, 5));
 }
 
-function ddef_sanitize(_d, _label, _errors) {
-    var _defs = ddef_defaults();
-    var _rules = ddef_ranges();
-    for (var i = 0; i < array_length(_rules); i++) {
-        var _r = _rules[i];
-        var _sec = _d[$ _r[0]];
-        var _old = _sec[$ _r[1]];
-        var _def = _defs[$ _r[0]][$ _r[1]];
-        var _new = cfg_num(_old, _def, _r[2], _r[3]);
-        if (!is_real(_old) || _new != _old) {
-            _sec[$ _r[1]] = _new;
-            array_push(_errors, _label + ": " + _r[0] + "." + _r[1] + " inválido o fuera de rango, corregido a " + string(_new));
-        }
+function char_supports_mode(_entry, _mode) {
+    var _gm = _entry.game_modes;
+    for (var i = 0; i < array_length(_gm); i++) if (_gm[i] == _mode) return true;
+    return false;
+}
+
+function char_resolve_physics(_entry, _physics, _mode) {
+    var _base = (_mode == "platform") ? _physics.platform : _physics.traditional;
+    var _over = (_mode == "platform") ? _entry.manifest.platform : _entry.manifest.movement;
+    var _out = {};
+    struct_fill_defaults(_out, _over);
+    struct_fill_defaults(_out, _base);
+    if (_mode == "platform") {
+        var _w = _entry.stats.weight / 100;
+        _out.gravity = _base.gravity * lerp(1.0, _w, 0.5);
+        _out.max_fall_speed = _base.max_fall_speed * lerp(1.0, _w, 0.35);
     }
-
-    var _opt  = ["gravity", "max_fall_speed", "fast_fall_speed", "ground_friction", "air_friction"];
-    var _secs = ["movement", "platform"];
-    for (var s = 0; s < array_length(_secs); s++) {
-        var _section = _d[$ _secs[s]];
-        for (var k = 0; k < array_length(_opt); k++) {
-            if (variable_struct_exists(_section, _opt[k]) && !is_real(_section[$ _opt[k]])) {
-                variable_struct_remove(_section, _opt[k]);
-                array_push(_errors, _label + ": " + _secs[s] + "." + _opt[k] + " inválido, se usará el valor del motor");
-            }
-        }
-    }
-}
-
-function physics_defaults() {
-    return {
-        physics_version : 1,
-        traditional : {
-            gravity : 0.5, max_fall_speed : 20.0,
-            ground_friction : 0.85, air_friction : 1.0
-        },
-        platform : {
-            gravity : 0.55, max_fall_speed : 14.0, fast_fall_speed : 20.0,
-            ground_friction : 0.8, air_friction : 0.98, drop_through_frames : 6
-        }
-    };
-}
-
-function struct_shallow_copy(_s) {
-    var _o = {};
-    var _names = variable_struct_get_names(_s);
-    for (var i = 0; i < array_length(_names); i++) _o[$ _names[i]] = _s[$ _names[i]];
-    return _o;
-}
-
-function char_resolve_physics(_entry, _phys, _mode) {
-    var _r = struct_shallow_copy(_phys[$ _mode]);
-    var _src = (_mode == "platform") ? _entry.manifest.platform : _entry.manifest.movement;
-    var _names = variable_struct_get_names(_src);
-    for (var i = 0; i < array_length(_names); i++) _r[$ _names[i]] = _src[$ _names[i]];
-    return _r;
+    return _out;
 }

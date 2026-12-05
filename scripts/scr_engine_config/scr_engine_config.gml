@@ -1,76 +1,114 @@
+function cfg_num(_val, _def, _min, _max) {
+    if (!is_real(_val) && !is_int64(_val)) return _def;
+    return clamp(_val, _min, _max);
+}
+
+function cfg_bool(_val, _def) {
+    if (is_bool(_val)) return _val;
+    if (is_real(_val)) return (_val != 0);
+    return _def;
+}
+
 function engine_config_defaults() {
     return {
-        config_version : 1,
+        format_version : 1,
         video : {
-            width         : 1280,
-            height        : 720,
             render_width  : 1280,
             render_height : 720,
+            window_scale  : 1,
             fullscreen    : false,
-            vsync         : true,
-            antialiasing  : 0
+            vsync         : true
         },
-        audio : { master : 1.0, music : 0.8, sfx : 1.0 },
-        game  : {
-            mode               : "traditional",
-            language           : "es",
-            training_framedata : true
+        audio : {
+            master : 1.0,
+            music  : 0.8,
+            sfx    : 1.0
         },
-        debug : { overlay : false }
+        game : {
+            mode           : "traditional",
+            round_time     : 99,
+            rounds_to_win  : 2,
+            input_delay    : 0,
+            rollback_max   : 7
+        },
+        debug : {
+            overlay : true,
+            log     : true
+        }
     };
 }
 
-function cfg_num(_v, _def, _min, _max)  { return is_real(_v) ? clamp(_v, _min, _max) : _def; }
-function cfg_bool(_v, _def)             { return is_bool(_v) ? _v : _def; }
-function cfg_enum(_v, _def, _allowed)   { return array_contains(_allowed, _v) ? _v : _def; }
-
 function engine_config_sanitize(_c) {
-    var _d = engine_config_defaults();
-    var _v = _c.video, _dv = _d.video;
-    _v.width         = floor(cfg_num(_v.width,         _dv.width,         320, 7680));
-    _v.height        = floor(cfg_num(_v.height,        _dv.height,        240, 4320));
-    _v.render_width  = floor(cfg_num(_v.render_width,  _dv.render_width,  320, 7680));
-    _v.render_height = floor(cfg_num(_v.render_height, _dv.render_height, 240, 4320));
-    _v.fullscreen    = cfg_bool(_v.fullscreen, _dv.fullscreen);
-    _v.vsync         = cfg_bool(_v.vsync,      _dv.vsync);
-    _v.antialiasing  = cfg_enum(_v.antialiasing, 0, [0, 2, 4, 8]);
+    var _v = _c.video;
+    _v.render_width  = cfg_num(_v[$ "render_width"],  1280, 320, 3840);
+    _v.render_height = cfg_num(_v[$ "render_height"], 720,  240, 2160);
+    _v.window_scale  = cfg_num(_v[$ "window_scale"],  1,    0.5, 4);
+    _v.fullscreen    = cfg_bool(_v[$ "fullscreen"],   false);
+    _v.vsync         = cfg_bool(_v[$ "vsync"],        true);
 
-    var _a = _c.audio, _da = _d.audio;
-    _a.master = cfg_num(_a.master, _da.master, 0, 1);
-    _a.music  = cfg_num(_a.music,  _da.music,  0, 1);
-    _a.sfx    = cfg_num(_a.sfx,    _da.sfx,    0, 1);
+    var _a = _c.audio;
+    _a.master = cfg_num(_a[$ "master"], 1.0, 0, 1);
+    _a.music  = cfg_num(_a[$ "music"],  0.8, 0, 1);
+    _a.sfx    = cfg_num(_a[$ "sfx"],    1.0, 0, 1);
 
-    var _g = _c.game, _dg = _d.game;
-    _g.mode               = cfg_enum(_g.mode, _dg.mode, ["traditional", "platform"]);
-    _g.language           = is_string(_g.language) ? _g.language : _dg.language;
-    _g.training_framedata = cfg_bool(_g.training_framedata, _dg.training_framedata);
+    var _g = _c.game;
+    _g.mode          = (_g[$ "mode"] == "platform") ? "platform" : "traditional";
+    _g.round_time    = cfg_num(_g[$ "round_time"],    99, 10, 999);
+    _g.rounds_to_win = cfg_num(_g[$ "rounds_to_win"], 2,  1,  5);
+    _g.input_delay   = cfg_num(_g[$ "input_delay"],   0,  0,  8);
+    _g.rollback_max  = cfg_num(_g[$ "rollback_max"],  7,  0,  12);
 
-    _c.debug.overlay = cfg_bool(_c.debug.overlay, false);
-    return _c;
+    var _d = _c.debug;
+    _d.overlay = cfg_bool(_d[$ "overlay"], true);
+    _d.log     = cfg_bool(_d[$ "log"],     true);
 }
 
 function engine_config_load() {
     var _path = engine_path(FILE_CONFIG);
-    var _cfg  = json_load_or_create(_path, engine_config_defaults());
-    var _before = json_stringify(_cfg);
+    var _cfg = json_load_or_create(_path, engine_config_defaults());
     engine_config_sanitize(_cfg);
-    if (json_stringify(_cfg) != _before) json_write_file(_path, _cfg);
     return _cfg;
 }
 
 function engine_config_save(_cfg) {
-    return json_write_file(engine_path(FILE_CONFIG), _cfg);
+    json_write_file(engine_path(FILE_CONFIG), _cfg);
 }
 
 function engine_config_apply(_cfg) {
     var _v = _cfg.video;
-    display_reset(_v.antialiasing, _v.vsync);
-    window_set_fullscreen(_v.fullscreen);
-    if (!_v.fullscreen) {
-        window_set_size(_v.width, _v.height);
-        window_center();
-    }
-    surface_resize(application_surface, _v.render_width, _v.render_height);
     display_set_gui_size(_v.render_width, _v.render_height);
+    if (!window_get_fullscreen()) {
+        window_set_size(round(_v.render_width * _v.window_scale), round(_v.render_height * _v.window_scale));
+    }
+    window_set_fullscreen(_v.fullscreen);
+    display_reset(0, _v.vsync);
     audio_master_gain(_cfg.audio.master);
+}
+
+function physics_defaults() {
+    return {
+        format_version : 1,
+        traditional : {
+            gravity        : 0.9,
+            max_fall_speed : 24.0,
+            walk_fwd       : 4.2,
+            walk_back      : 3.4,
+            jump_speed     : 19.5,
+            jump_fwd       : 5.4,
+            jump_back      : 4.8,
+            air_jumps      : 0
+        },
+        platform : {
+            gravity         : 0.75,
+            max_fall_speed  : 16.0,
+            fast_fall_speed : 24.0,
+            run_speed       : 6.5,
+            air_speed       : 4.8,
+            ground_friction : 0.80,
+            air_friction    : 0.94,
+            jump_speed      : 15.0,
+            short_hop_speed : 10.0,
+            air_jumps       : 1
+        }
+    };
 }

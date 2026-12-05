@@ -15,8 +15,7 @@
   ],
   "ForcedPrefabProjectReferences":[],
   "IncludedFiles":[
-    {"$GMIncludedFile":"","%Name":"brutus.ddef","CopyToMask":-1,"filePath":"datafiles/chars/brutus","name":"brutus.ddef","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
-    {"$GMIncludedFile":"","%Name":"joe.danim.ddef","CopyToMask":-1,"filePath":"datafiles/chars/joe","name":"joe.danim.ddef","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"joe.danim","CopyToMask":-1,"filePath":"datafiles/chars/joe","name":"joe.danim","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"joe.ddef","CopyToMask":-1,"filePath":"datafiles/chars/joe","name":"joe.ddef","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"attack_a.png","CopyToMask":-1,"filePath":"datafiles/chars/joe/sprites","name":"attack_a.png","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"crouch.png","CopyToMask":-1,"filePath":"datafiles/chars/joe/sprites","name":"crouch.png","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
